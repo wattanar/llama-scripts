@@ -1,1 +1,2 @@
-# llama.cpp script to run local model
+# llama-scripts
+A list of shell script to run local llm
