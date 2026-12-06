@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Tested on RAM 32GB / GPU AMD RX 9070XT 16GB
+# Tested on RAM 32GB / GPU AMD RX 9070 XT 16GB
 # Model: https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF
 
 set -euo pipefail
