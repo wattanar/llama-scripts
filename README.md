@@ -16,8 +16,8 @@ Update `models.json` before start a script
       "apiKey": "none",
       "models": [
         {
-          "id": "Qwen4-35B-A3B",
-          "name": "Qwen4-35B-A3B Q4_K_M",
+          "id": "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS",
+          "name": "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS",
           "contextWindow": 131072,
           "maxTokens": 16384
         }
