@@ -4,7 +4,7 @@ A sample shell script for running local llm with llama.cpp
 
 ## Pi Coding Agent
 
-Update `models.json` before start a script
+Update `~/.pi/agent/models.json` before start a script
 
 ```json
 {
@@ -19,7 +19,8 @@ Update `models.json` before start a script
           "id": "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS",
           "name": "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS",
           "contextWindow": 131072,
-          "maxTokens": 16384
+          "maxTokens": 32768,
+          "input": ["text", "image"]
         }
       ]
     }
