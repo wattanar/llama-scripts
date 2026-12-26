@@ -20,10 +20,25 @@ Update `~/.pi/agent/models.json` before start a script
           "name": "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS",
           "contextWindow": 131072,
           "maxTokens": 32768,
-          "input": ["text", "image"]
+	  "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ]
+        },
+        {
+          "id": "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS",
+          "name": "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS",
+          "contextWindow": 131072,
+          "maxToken": 32768,
+	  "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ]
         }
       ]
     }
-  } 
+  }
 }
 ```
