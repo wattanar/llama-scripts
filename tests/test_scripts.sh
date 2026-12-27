@@ -16,7 +16,7 @@ chmod +x "$TMP/llama-server"
 
 # Fake model files (existence only matters).
 mkdir -p "$TMP/muse" "$TMP/qwen"
-touch "$TMP/muse/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS.gguf" \
+touch "$TMP/muse/Muse-Glimmer-1.5-30B-Ora-3.1bpw.gguf" \
       "$TMP/muse/mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf" \
       "$TMP/qwen/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf" \
       "$TMP/qwen/mmproj-Qwen4-35B-A3B-BF16.gguf"

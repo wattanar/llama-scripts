@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Muse-Glimmer 30B (dense, IQ3_XXS + Q8_0 vision) on RX 9070 XT (16 GiB VRAM) / Ryzen 5 5600.
+# Muse-Glimmer 30B (dense, Ora-3.1bpw + Q8_0 vision) on RX 9070 XT (16 GiB VRAM) / Ryzen 5 5600.
 # Tuned for single-user interactive use: 131072 ctx by default, q8 KV (KV is
 # tiny due to sliding-window attention, so keep quality), --fit keeps VRAM headroom.
 # Usage: CTX=65536 ./muse-glimmer-30b.sh   |   HOST=127.0.0.1 PORT=8081 ./muse-glimmer-30b.sh
@@ -18,7 +18,7 @@ Usage: ./muse-glimmer-30b.sh [--check|--dry-run|--help]
 
 Environment overrides (defaults in brackets):
   LLAMA_BIN    [~/llama.cpp/build/bin/llama-server]
-  MODEL_DIR    [~/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS]
+  MODEL_DIR    [~/models/Muse-Glimmer-1.5-30B-Ora-3.1bpw]
   HOST         [127.0.0.1]   # use 0.0.0.0 only with API_KEY set
   PORT         [8081]
   API_KEY      []             # optional; required if HOST is not loopback
@@ -42,8 +42,8 @@ USAGE_FN=usage
 common_parse_args "$@"
 
 LLAMA_BIN="${LLAMA_BIN:-$HOME/llama.cpp/build/bin/llama-server}"
-MODEL_DIR="${MODEL_DIR:-$HOME/models/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS}"
-MODEL_FILE="$MODEL_DIR/Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS.gguf"
+MODEL_DIR="${MODEL_DIR:-$HOME/models/Muse-Glimmer-1.5-30B-Ora-3.1bpw}"
+MODEL_FILE="$MODEL_DIR/Muse-Glimmer-1.5-30B-Ora-3.1bpw.gguf"
 MMPROJ_FILE="$MODEL_DIR/mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf"
 
 HOST="${HOST:-127.0.0.1}"

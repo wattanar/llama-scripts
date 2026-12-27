@@ -5,7 +5,7 @@ Shell scripts for running local LLMs with [llama.cpp](https://github.com/ggml-or
 
 | Script | Model | Notes |
 |---|---|---|
-| `muse-glimmer-30b.sh` | Muse-Glimmer-1.5-30B (dense, IQ3_XXS + Q8_0 vision) | `--fit`, mmap, q8 KV, reasoning effort `xhigh` |
+| `muse-glimmer-30b.sh` | Muse-Glimmer-1.5-30B (dense, Ora-3.1bpw + Q8_0 vision) | `--fit`, mmap, q8 KV, reasoning effort `xhigh` |
 | `qwen4_35b_a3b.sh` | Qwen4-35B-A3B (MoE, IQ3_XXS + BF16 vision) | `-ngl 999`, `--n-cpu-moe 9`, lazy loading |
 
 Both scripts share helpers in `common.sh` (keep it next to the scripts) and
@@ -45,8 +45,8 @@ Update `~/.pi/agent/models.json` before starting a script:
           "input": ["text", "image"]
         },
         {
-          "id": "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS",
-          "name": "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS",
+          "id": "Muse-Glimmer-1.5-30B-Ora-3.1bpw",
+          "name": "Muse-Glimmer-1.5-30B-Ora-3.1bpw",
           "contextWindow": 131072,
           "maxTokens": 32768,
           "reasoning": true,
