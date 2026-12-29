@@ -6,7 +6,7 @@ Shell scripts for running local LLMs with [llama.cpp](https://github.com/ggml-or
 | Script | Model | Notes |
 |---|---|---|
 | `muse-glimmer-30b.sh` | Muse-Glimmer-1.5-30B (dense, Ora-3.1bpw + Q8_0 vision) | `--fit`, mmap, q8 KV, reasoning effort `xhigh` |
-| `qwen4_35b_a3b.sh` | Qwen4-35B-A3B (MoE, IQ3_XXS + BF16 vision) | `-ngl 999`, `--n-cpu-moe 9`, lazy loading |
+| `qwen4_35b_a3b_q4_k_xl.sh` | Qwen4-35B-A3B (MoE, UD-Q4_K_XL + BF16 vision) | `-ngl 99`, `--n-cpu-moe 30`, MoE cache |
 
 Both scripts share helpers in `common.sh` (keep it next to the scripts) and
 preserve their tuned defaults — every setting is overridable via environment
@@ -14,7 +14,7 @@ variables; run `<script> --help` for the full list.
 
 ```sh
 ./muse-glimmer-30b.sh --check          # validate paths/values, print command, don't start
-CTX=65536 ./qwen4_35b_a3b.sh          # lower the context budget
+CTX=65536 ./qwen4_35b_a3b_q4_k_xl.sh  # lower the context budget
 HOST=0.0.0.0 API_KEY=secret ./muse-glimmer-30b.sh   # LAN access, authenticated
 ```
 
@@ -37,8 +37,8 @@ Update `~/.pi/agent/models.json` before starting a script:
       "apiKey": "none",
       "models": [
         {
-          "id": "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS",
-          "name": "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS",
+          "id": "Qwen4-35B-A3B-UD-Q4_K_XL",
+          "name": "Qwen4-35B-A3B-UD-Q4_K_XL",
           "contextWindow": 131072,
           "maxTokens": 32768,
           "reasoning": true,
@@ -61,6 +61,6 @@ Update `~/.pi/agent/models.json` before starting a script:
 ## Tests
 
 ```sh
-shellcheck common.sh muse-glimmer-30b.sh qwen4_35b_a3b.sh tests/test_scripts.sh
+shellcheck common.sh muse-glimmer-30b.sh qwen4_35b_a3b_q4_k_xl.sh tests/test_scripts.sh
 ./tests/test_scripts.sh   # stub llama-server; no GPU or real models needed
 ```

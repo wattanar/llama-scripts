@@ -15,11 +15,11 @@ EOF
 chmod +x "$TMP/llama-server"
 
 # Fake model files (existence only matters).
-mkdir -p "$TMP/muse" "$TMP/qwen"
+mkdir -p "$TMP/muse" "$TMP/qwen4"
 touch "$TMP/muse/Muse-Glimmer-1.5-30B-Ora-3.1bpw.gguf" \
       "$TMP/muse/mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf" \
-      "$TMP/qwen/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf" \
-      "$TMP/qwen/mmproj-Qwen4-35B-A3B-BF16.gguf"
+      "$TMP/qwen4/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf" \
+      "$TMP/qwen4/mmproj-Qwen4-35B-A3B-BF16.gguf"
 
 export LLAMA_BIN="$TMP/llama-server"
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
@@ -37,15 +37,18 @@ expect_fail() { # expect_fail DESCRIPTION COMMAND...
 
 # --help works and mentions overrides
 check "muse --help" "CTX" "$ROOT/muse-glimmer-30b.sh" --help
-check "qwen --help" "N_CPU_MOE" "$ROOT/qwen4_35b_a3b.sh" --help
+check "qwen4_k_xl --help" "N_CPU_MOE" "$ROOT/qwen4_35b_a3b_q4_k_xl.sh" --help
 
 # --check validates and prints the command without exec'ing
 check "muse --check" "--reasoning-effort xhigh" env MODEL_DIR="$TMP/muse" "$ROOT/muse-glimmer-30b.sh" --check
 check "muse --check CTX override" "-c 65536" env MODEL_DIR="$TMP/muse" CTX=65536 "$ROOT/muse-glimmer-30b.sh" --check
 check "muse --check THREADS_BATCH defaults to THREADS" "-tb 4" env MODEL_DIR="$TMP/muse" THREADS=4 "$ROOT/muse-glimmer-30b.sh" --check
-check "qwen --check" "--n-cpu-moe 9" env MODEL_DIR="$TMP/qwen" "$ROOT/qwen4_35b_a3b.sh" --check
-check "qwen --check sampling override" "--temp 0.7" env MODEL_DIR="$TMP/qwen" TEMP=0.7 "$ROOT/qwen4_35b_a3b.sh" --check
-check "qwen --check omits threads by default" "command:" env MODEL_DIR="$TMP/qwen" "$ROOT/qwen4_35b_a3b.sh" --check
+check "qwen4_k_xl --check" "Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf" env MODEL_DIR="$TMP/qwen4" "$ROOT/qwen4_35b_a3b_q4_k_xl.sh" --check
+check "qwen4_k_xl --check sampling override" "--temp 0.7" env MODEL_DIR="$TMP/qwen4" TEMP=0.7 "$ROOT/qwen4_35b_a3b_q4_k_xl.sh" --check
+check "qwen4_k_xl --check omits threads by default" "command:" env MODEL_DIR="$TMP/qwen4" "$ROOT/qwen4_35b_a3b_q4_k_xl.sh" --check
+check "qwen4_k_xl exec" "stub-args:" env MODEL_DIR="$TMP/qwen4" "$ROOT/qwen4_35b_a3b_q4_k_xl.sh"
+expect_fail "qwen4_k_xl missing model" env MODEL_DIR="$TMP/nonexistent" "$ROOT/qwen4_35b_a3b_q4_k_xl.sh" --check
+expect_fail "qwen4_k_xl bad sampling" env MODEL_DIR="$TMP/qwen4" TEMP=hot "$ROOT/qwen4_35b_a3b_q4_k_xl.sh" --check
 
 # Default host is loopback; API key only appears when set
 check "muse default host" "--host 127.0.0.1" env MODEL_DIR="$TMP/muse" "$ROOT/muse-glimmer-30b.sh" --check
@@ -53,7 +56,6 @@ check "muse api-key" "--api-key secret" env MODEL_DIR="$TMP/muse" API_KEY=secret
 
 # Actual exec path reaches the stub
 check "muse exec" "stub-args:" env MODEL_DIR="$TMP/muse" "$ROOT/muse-glimmer-30b.sh"
-check "qwen exec" "stub-args:" env MODEL_DIR="$TMP/qwen" "$ROOT/qwen4_35b_a3b.sh"
 
 # Invalid input is rejected before exec
 expect_fail "muse bad CTX" env MODEL_DIR="$TMP/muse" CTX=abc "$ROOT/muse-glimmer-30b.sh" --check
@@ -61,7 +63,6 @@ expect_fail "muse bad KV" env MODEL_DIR="$TMP/muse" KV_K=q2_0 "$ROOT/muse-glimme
 expect_fail "muse bad port" env MODEL_DIR="$TMP/muse" PORT=99999 "$ROOT/muse-glimmer-30b.sh" --check
 expect_fail "muse missing model" env MODEL_DIR="$TMP/nonexistent" "$ROOT/muse-glimmer-30b.sh" --check
 expect_fail "muse missing binary" env LLAMA_BIN=/nope MODEL_DIR="$TMP/muse" "$ROOT/muse-glimmer-30b.sh" --check
-expect_fail "qwen bad sampling" env MODEL_DIR="$TMP/qwen" TEMP=hot "$ROOT/qwen4_35b_a3b.sh" --check
 expect_fail "unknown argument" env MODEL_DIR="$TMP/muse" "$ROOT/muse-glimmer-30b.sh" --bogus
 
 # Exposed host without API key warns (still succeeds in --check)
