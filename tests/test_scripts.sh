@@ -45,7 +45,17 @@ check "muse --check CTX override" "-c 65536" env MODEL_DIR="$TMP/muse" CTX=65536
 check "muse --check THREADS_BATCH defaults to THREADS" "-tb 4" env MODEL_DIR="$TMP/muse" THREADS=4 "$ROOT/muse-glimmer-30b.sh" --check
 check "qwen4_k_xl --check" "Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf" env MODEL_DIR="$TMP/qwen4" "$ROOT/qwen4_35b_a3b_q4_k_xl.sh" --check
 check "qwen4_k_xl --check sampling override" "--temp 0.7" env MODEL_DIR="$TMP/qwen4" TEMP=0.7 "$ROOT/qwen4_35b_a3b_q4_k_xl.sh" --check
-check "qwen4_k_xl --check omits threads by default" "command:" env MODEL_DIR="$TMP/qwen4" "$ROOT/qwen4_35b_a3b_q4_k_xl.sh" --check
+qwen=(env MODEL_DIR="$TMP/qwen4")
+launcher="$ROOT/qwen4_35b_a3b_q4_k_xl.sh"
+check "qwen4 128K batch settings" "-c 131072 -b 4096 -ub 2048" "${qwen[@]}" "$launcher"
+check "qwen4 expert placement" "--n-cpu-moe 27" "${qwen[@]}" "$launcher"
+check "qwen4 CPU vision" "--no-mmproj-offload" "${qwen[@]}" "$launcher"
+out="$("${qwen[@]}" MMPROJ_GPU=1 "$launcher" 2>&1)"
+[[ "$out" == *"--n-cpu-moe 30 "* && "$out" == *"--mmproj "* && "$out" != *"--no-mmproj-offload"* ]] || fail "qwen4 GPU vision placement"
+check "qwen4 explicit placement wins" "--n-cpu-moe 31" "${qwen[@]}" MMPROJ_GPU=1 N_CPU_MOE=31 "$launcher"
+out="$("${qwen[@]}" MMPROJ=0 MMPROJ_GPU=1 "$launcher" 2>&1)"
+[[ "$out" == *"--n-cpu-moe 27 "* && "$out" != *"--mmproj "* && "$out" != *"--no-mmproj-offload"* ]] || fail "qwen4 text only"
+expect_fail "qwen4 invalid projector placement" "${qwen[@]}" MMPROJ_GPU=2 "$launcher"
 check "qwen4_k_xl exec" "stub-args:" env MODEL_DIR="$TMP/qwen4" "$ROOT/qwen4_35b_a3b_q4_k_xl.sh"
 expect_fail "qwen4_k_xl missing model" env MODEL_DIR="$TMP/nonexistent" "$ROOT/qwen4_35b_a3b_q4_k_xl.sh" --check
 expect_fail "qwen4_k_xl bad sampling" env MODEL_DIR="$TMP/qwen4" TEMP=hot "$ROOT/qwen4_35b_a3b_q4_k_xl.sh" --check

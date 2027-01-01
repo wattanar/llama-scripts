@@ -6,7 +6,7 @@ Shell scripts for running local LLMs with [llama.cpp](https://github.com/ggml-or
 | Script | Model | Notes |
 |---|---|---|
 | `muse-glimmer-30b.sh` | Muse-Glimmer-1.5-30B (dense, Ora-3.1bpw + Q8_0 vision) | `--fit`, mmap, q8 KV, reasoning effort `xhigh` |
-| `qwen4_35b_a3b_q4_k_xl.sh` | Qwen4-35B-A3B (MoE, UD-Q4_K_XL + BF16 vision) | `-ngl 99`, `--n-cpu-moe 30`, MoE cache |
+| `qwen4_35b_a3b_q4_k_xl.sh` | Qwen4-35B-A3B (MoE, UD-Q4_K_XL + BF16 vision) | 128K single slot, `--n-cpu-moe 27`, CPU vision, two-token MTP |
 
 Both scripts share helpers in `common.sh` (keep it next to the scripts) and
 preserve their tuned defaults — every setting is overridable via environment
@@ -17,6 +17,12 @@ variables; run `<script> --help` for the full list.
 CTX=65536 ./qwen4_35b_a3b_q4_k_xl.sh  # lower the context budget
 HOST=0.0.0.0 API_KEY=secret ./muse-glimmer-30b.sh   # LAN access, authenticated
 ```
+
+Qwen4 prioritizes text generation on the 16 GiB RX 9070 XT. Running the vision
+projector on the CPU leaves room for three more layers of experts on the GPU.
+Images still work, but take longer to process. Set `MMPROJ_GPU=1` to restore
+GPU vision and the previous 30 CPU expert layers, or `MMPROJ=0` for text only.
+If other applications need more VRAM, raise `N_CPU_MOE` before reducing `CTX`.
 
 Validation fails before starting: missing binary/model/mmproj, non-integer
 `CTX`/`PORT`, out-of-range ports, and invalid KV types / reasoning levels are

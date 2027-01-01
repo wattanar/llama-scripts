@@ -3,8 +3,8 @@
 # Model: https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF (UD-Q4_K_XL)
 # MoE tuning: all layers on GPU (-ngl 99) except the first N_CPU_MOE layers'
 # experts kept on CPU, per-layer embeddings on CPU, lazy on-demand tensor loading.
-# HIP MoE cache stages host experts on GPU for prefill. Once full, CPU handles
-# decode misses to avoid repeated small transfers. Keep mmap for lazy embeddings.
+# Reserve VRAM for active experts rather than the vision projector. Keep mmap
+# for lazy embeddings and let the CPU handle misses once the MoE cache fills.
 # The --model path points at shard 00001; llama.cpp loads the remaining shards
 # automatically from the same directory.
 # Usage: ./qwen4_35b_a3b_q4_k_xl.sh [--check|--dry-run|--help]
@@ -31,7 +31,7 @@ Environment overrides (defaults in brackets):
   UBATCH       [2048]        # amortize expert uploads across prompt tokens
   KV_K, KV_V   [q8_0]        # q4_0 halves the KV cache (requires -fa on)
   NGL         [99]          # layers offloaded to GPU
-  N_CPU_MOE    [30]          # first N layers' experts on CPU
+  N_CPU_MOE    [27]          # first N layers' experts on CPU; 30 with GPU vision
   MTP          [1]           # 0 disables the model's two-token draft path
   MOE_CACHE_MIB [256]        # 0 disables GPU expert cache
   LOAD_MODE    [mmap]
@@ -43,7 +43,8 @@ Environment overrides (defaults in brackets):
   TOP_K       [20]
   MIN_P       [0]
   DEVICE      [ROCm0]       # HIP; also tested Vulkan0 without expert cache
-  MMPROJ      [1]           # 0 = skip vision projector (~900 MB VRAM saved)
+  MMPROJ      [1]           # 0 = text only
+  MMPROJ_GPU  [0]           # 1 = faster image processing, fewer GPU experts
   CACHE_REUSE [0]           # KV shifting; unsupported with vision
 EOF
 }
@@ -64,10 +65,15 @@ UBATCH="${UBATCH:-2048}"
 KV_K="${KV_K:-q8_0}"
 KV_V="${KV_V:-q8_0}"
 NGL="${NGL:-99}"
-N_CPU_MOE="${N_CPU_MOE:-30}"
 MTP="${MTP:-1}"
 MOE_CACHE_MIB="${MOE_CACHE_MIB:-256}"
 MMPROJ="${MMPROJ:-1}"
+MMPROJ_GPU="${MMPROJ_GPU:-0}"
+if [[ "$MMPROJ" == 1 && "$MMPROJ_GPU" == 1 ]]; then
+    N_CPU_MOE="${N_CPU_MOE:-30}"
+else
+    N_CPU_MOE="${N_CPU_MOE:-27}"
+fi
 CACHE_REUSE="${CACHE_REUSE:-0}"
 LOAD_MODE="${LOAD_MODE:-mmap}"
 if [[ "$LOAD_MODE" == mmap ]]; then
@@ -97,6 +103,7 @@ require_positive_int UBATCH "$UBATCH"
 require_positive_int NGL "$NGL"
 require_positive_int N_CPU_MOE "$N_CPU_MOE"
 require_choice MMPROJ "$MMPROJ" 0 1
+require_choice MMPROJ_GPU "$MMPROJ_GPU" 0 1
 require_choice MTP "$MTP" 0 1
 # 0 is allowed here (it disables the feature).
 [[ "$CACHE_REUSE" =~ ^[0-9]+$ ]] || die "CACHE_REUSE must be a non-negative integer, got: '$CACHE_REUSE'"
@@ -148,7 +155,10 @@ fi
 if [[ "$MTP" == 1 ]]; then
     ARGS+=(--spec-type draft-mtp --spec-draft-n-ubatch 256 --spec-draft-n-max 2)
 fi
-[[ "$MMPROJ" == 1 ]] && ARGS+=(--mmproj "$MMPROJ_FILE")
+if [[ "$MMPROJ" == 1 ]]; then
+    ARGS+=(--mmproj "$MMPROJ_FILE")
+    [[ "$MMPROJ_GPU" == 0 ]] && ARGS+=(--no-mmproj-offload)
+fi
 [[ -n "$THREADS" ]] && ARGS+=(-t "$THREADS")
 [[ -n "$THREADS_BATCH" ]] && ARGS+=(-tb "$THREADS_BATCH")
 [[ -n "$API_KEY" ]] && ARGS+=(--api-key "$API_KEY")
@@ -157,6 +167,7 @@ print_config LLAMA_BIN "$LLAMA_BIN"
 print_config MODEL "$MODEL_FILE"
 if [[ "$MMPROJ" == "1" ]]; then
     print_config MMPROJ "$MMPROJ_FILE"
+    print_config MMPROJ_GPU "$MMPROJ_GPU"
 else
     print_config MMPROJ "disabled"
 fi
